@@ -5,7 +5,7 @@ PI_HOST="${PI_HOST:?set PI_HOST (e.g. 192.168.1.119)}"
 PI_USER="${PI_USER:-mia}"
 
 LOCAL_DIR="${LOCAL_DIR:-$(pwd)}"
-REMOTE_DIR="${REMOTE_DIR:-/home/${PI_USER}/dev/$(basename "$LOCAL_DIR")}"
+REMOTE_DIR="${REMOTE_DIR:-/home/oreillmi/dev/$(basename "$LOCAL_DIR")}"
 
 CONTROL_DIR="${CONTROL_DIR:-$HOME/.ssh/cm}"
 mkdir -p "$CONTROL_DIR"

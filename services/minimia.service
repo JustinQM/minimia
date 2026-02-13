@@ -1,0 +1,13 @@
+[Unit]
+Description=miniMIA daemon
+Wants=network-online.target tailscaled.service
+After=network-online.target tailscaled.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/minimia/minimiad
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
