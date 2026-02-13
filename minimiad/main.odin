@@ -95,6 +95,36 @@ run_splashscreen :: proc(lcd: ^LCD)
     time.sleep(3 * time.Second)
 }
 
+wait_for_lan_at_boot :: proc(lcd: ^LCD, st: ^Daemon_State)
+{
+    lcd_backlight(lcd, true)
+    lcd_set_if_changed(lcd, st, MINIMIA_VERSION, "BOOTING...")
+
+    for
+    {
+        ip, ok, err := verify_connection()
+        defer delete(ip)
+
+        if ip != ""
+        {
+            free_string_if_any(&st.last_ip)
+            free_string_if_any(&st.last_err)
+
+            st.last_ip, _ = strings.clone(ip)
+            if err != "" do st.last_err, _ = strings.clone(err)
+
+            st.conn_ok = ok
+            st.conn_times = 0
+            return
+        }
+
+        if err != "" do lcd_set_if_changed(lcd, st, "ERROR:", err)
+        else do lcd_set_if_changed(lcd, st, MINIMIA_VERSION, "BOOTING...")
+
+        time.sleep(FAST_POLL_INTERVAL)
+    }
+}
+
 parse_stage :: proc(line: string) -> (stage: string, msg: string)
 {
     if line == "" do return "ready", ""
@@ -272,7 +302,7 @@ main :: proc()
     run_splashscreen(&lcd)
 
     lcd_backlight(&lcd, true)
-    lcd_set_if_changed(&lcd, &st, "BOOT", "STARTING")
+    wait_for_lan_at_boot(&lcd, &st)
 
     for
     {
