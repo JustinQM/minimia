@@ -99,6 +99,7 @@ wait_for_lan_at_boot :: proc(lcd: ^LCD, st: ^Daemon_State)
 {
     lcd_backlight(lcd, true)
     lcd_set_if_changed(lcd, st, MINIMIA_VERSION, "BOOTING...")
+    time.sleep(3 * time.Second)
 
     for
     {
@@ -192,14 +193,8 @@ poll_connection :: proc(st: ^Daemon_State)
         return
     }
 
-    if ok
-    {
-        if !st.conn_ok do st.conn_times = 0
-        st.conn_times += 1
-    } else {
-        st.conn_times = 0
-    }
-
+    st.conn_times += 1
+    if !st.conn_ok do st.conn_times = 0
     st.conn_ok = ok
 }
 
@@ -270,16 +265,20 @@ render_connection_ui :: proc(lcd: ^LCD, st: ^Daemon_State)
 
     lcd_set_if_changed(lcd, st, "OK", st.last_ip)
 
-    if st.conn_times == 1
+    //TODO: Figure out why this is sometimes 0 or 1 when
+    //we go from !ok -> ok
+    if st.conn_times < 2
     {
         for _ in 0..<2
         {
+            lcd_backlight(lcd, true)
+            time.sleep(500 * time.Millisecond)
             lcd_backlight(lcd, false)
             time.sleep(500 * time.Millisecond)
             lcd_backlight(lcd, true)
             time.sleep(500 * time.Millisecond)
         }
-        st.conn_times += 1
+        st.conn_times = 2
     }
 }
 
