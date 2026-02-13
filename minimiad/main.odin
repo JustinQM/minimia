@@ -13,6 +13,7 @@ STAGE_FILE :: "/run/minimia-stage"
 
 STAGE_POLL_INTERVAL :: 250 * time.Millisecond
 CONN_POLL_INTERVAL  :: time.Duration(POLLING_WAIT_TIME) * time.Second
+FAST_POLL_INTERVAL :: 500 * time.Millisecond
 
 LCD_COLS :: 16
 
@@ -135,7 +136,11 @@ poll_stage :: proc(st: ^Daemon_State)
 
 poll_connection :: proc(st: ^Daemon_State)
 {
-    if time.since(st.last_conn_poll) < CONN_POLL_INTERVAL do return
+    interval := CONN_POLL_INTERVAL
+    if st.stage != "" && st.stage != "ready" do interval = FAST_POLL_INTERVAL
+    else if !st.conn_ok do interval = FAST_POLL_INTERVAL
+
+    if time.since(st.last_conn_poll) < interval do return
     st.last_conn_poll = time.now()
 
     ip, ok, err := verify_connection()
@@ -150,8 +155,22 @@ poll_connection :: proc(st: ^Daemon_State)
         st.last_err, _ = strings.clone(err)
     }
 
+    if st.stage != "" && st.stage != "ready"
+    {
+        st.conn_ok = ok
+        st.conn_times = 0
+        return
+    }
+
+    if ok
+    {
+        if !st.conn_ok do st.conn_times = 0
+        st.conn_times += 1
+    } else {
+        st.conn_times = 0
+    }
+
     st.conn_ok = ok
-    st.conn_times += 1
 }
 
 render_stage_ui_if_needed :: proc(lcd: ^LCD, st: ^Daemon_State) -> bool
@@ -175,25 +194,13 @@ render_stage_ui_if_needed :: proc(lcd: ^LCD, st: ^Daemon_State) -> bool
         return true
     }
 
-    if st.stage == "tailscale_needs_login"
+    if st.stage == "tailscale_needs_login" || st.stage == "tailscale_login_waiting"
     {
         lcd_backlight(lcd, true)
 
-        bottom := "WAIT LAN IP"
-        if st.last_ip != "" do bottom = st.last_ip
+        if st.last_ip == "" do lcd_set_if_changed(lcd, st, "ERROR", "NO IP")
+        else do lcd_set_if_changed(lcd, st, "LOGIN AT", st.last_ip)
 
-        lcd_set_if_changed(lcd, st, "LOGIN AT", bottom)
-        return true
-    }
-
-    if st.stage == "tailscale_login_waiting"
-    {
-        lcd_backlight(lcd, true)
-
-        bottom := "WAIT LAN IP"
-        if st.last_ip != "" do bottom = st.last_ip
-
-        lcd_set_if_changed(lcd, st, "LOGIN AT", bottom)
         return true
     }
 
@@ -221,7 +228,7 @@ render_connection_ui :: proc(lcd: ^LCD, st: ^Daemon_State)
             {
                 lcd_set_if_changed(lcd, st, st.last_ip, st.last_err)
             } else {
-                lcd_set_if_changed(lcd, st, "CHECKING", st.last_err)
+                lcd_set_if_changed(lcd, st, "NO IP", st.last_err)
             }
         } else {
             lcd_set_if_changed(lcd, st, "CHECKING", "CONNECTION")
@@ -229,13 +236,13 @@ render_connection_ui :: proc(lcd: ^LCD, st: ^Daemon_State)
         return
     }
 
-    if st.conn_times > 2 do lcd_backlight(lcd, false)
+    if st.conn_times > 5 do lcd_backlight(lcd, false)
 
     lcd_set_if_changed(lcd, st, "OK", st.last_ip)
 
     if st.conn_times == 1
     {
-        for _ in 0..<5
+        for _ in 0..<2
         {
             lcd_backlight(lcd, false)
             time.sleep(500 * time.Millisecond)
