@@ -1,0 +1,18 @@
+[Unit]
+Description=miniMIA connection to MIA
+Wants=network-online.target tailscaled.service
+After=network-online.target tailscaled.service
+
+[Service]
+Type=simple
+# install firewall rules
+ExecStartPre=/usr/bin/minimia/fw-start.sh
+# run daemon in foreground (systemd manages it)
+ExecStart=/usr/bin/minimia/minimiad
+# remove firewall rules (even if daemon crashes)
+ExecStopPost=/usr/bin/minimia/fw-stop.sh
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

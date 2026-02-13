@@ -151,6 +151,9 @@ lcd_open :: proc(chip_path: string, pins: Pins) -> (lcd: LCD, ok: bool)
         data_offsets = [4]c.uint{pins.d4, pins.d5, pins.d6, pins.d7}
     }
 
+    lcd_bus_reset(&lcd)
+    time.sleep(50 * time.Millisecond)
+
     lcd_set_pin(&lcd, pins.rs, false)
     lcd_set_pin(&lcd, pins.e, false)
     lcd_set_pin(&lcd, pins.a, false)
@@ -179,6 +182,7 @@ lcd_close :: proc(lcd: ^LCD)
 {
     if lcd.request != nil
     {
+        lcd_shutdown(lcd)
         gpiod_line_request_release(lcd.request)
         lcd.request = nil
     }
@@ -188,6 +192,22 @@ lcd_close :: proc(lcd: ^LCD)
         gpiod_chip_close(lcd.chip)
         lcd.chip = nil
     }
+}
+
+lcd_shutdown :: proc(lcd: ^LCD)
+{
+    lcd_clear(lcd)
+    lcd_home(lcd)
+
+    time.sleep(5 * time.Millisecond)
+
+    lcd_nodisplay(lcd)
+    time.sleep(2 * time.Millisecond)
+
+    lcd_set_pin(lcd, lcd.pins.a, false)
+
+    lcd_bus_reset(lcd)
+    time.sleep(20 * time.Millisecond) 
 }
 
 lcd_set_pin :: proc(lcd: ^LCD, offset: c.uint, on: bool) -> c.int
@@ -205,7 +225,7 @@ lcd_pulse_enable  :: proc(lcd: ^LCD)
     lcd_set_pin(lcd, lcd.pins.e, true)
     time.sleep(1 * time.Microsecond)
 
-    lcd_set_pin(lcd, lcd.pins.e, true)
+    lcd_set_pin(lcd, lcd.pins.e, false)
     time.sleep(1 * time.Microsecond)
 }
 
@@ -317,4 +337,20 @@ lcd_set :: proc(lcd: ^LCD, line1: string, line2: string)
             lcd_write(lcd, line2[i])
         }
     }
+}
+
+lcd_bus_reset :: proc(lcd: ^LCD)
+{
+    lcd_set_pin(lcd, lcd.pins.rs, false)
+    lcd_set_pin(lcd, lcd.pins.e, false)
+    lcd_set_pin(lcd, lcd.pins.a, false)
+
+    zeros := [4]LineValue { 
+                        LineValue.LINE_VALUE_INACTIVE, 
+                        LineValue.LINE_VALUE_INACTIVE, 
+                        LineValue.LINE_VALUE_INACTIVE, 
+                        LineValue.LINE_VALUE_INACTIVE
+                        }
+
+    gpiod_line_request_set_values_subset(lcd.request, 4, &lcd.data_offsets[0], &zeros[0])
 }
