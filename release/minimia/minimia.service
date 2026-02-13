@@ -1,0 +1,13 @@
+[Unit]
+Description=miniMIA daemon
+After=local-fs.target
+Wants=local-fs.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/minimia/minimiad
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=basic.target

@@ -1,0 +1,13 @@
+[Unit]
+Description=miniMIA connect
+Wants=network-online.target tailscaled.service minimia.service
+After=network-online.target tailscaled.service minimia.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/minimia/minimia_connect.sh
+ExecStop=/usr/bin/minimia/fw-stop.sh
+
+[Install]
+WantedBy=multi-user.target

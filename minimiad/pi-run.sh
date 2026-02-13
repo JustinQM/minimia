@@ -7,7 +7,6 @@ PI_USER="${PI_USER:-mia}"
 LOCAL_DIR="${LOCAL_DIR:-$(pwd)}"
 REMOTE_DIR="${REMOTE_DIR:-/home/${PI_USER}/dev/$(basename "$LOCAL_DIR")}"
 
-# SSH multiplexing: type password once, then rsync + ssh reuse the same connection.
 CONTROL_DIR="${CONTROL_DIR:-$HOME/.ssh/cm}"
 mkdir -p "$CONTROL_DIR"
 CONTROL_PATH="${CONTROL_PATH:-$CONTROL_DIR/%r@%h:%p}"
@@ -22,11 +21,10 @@ SSH_BASE=(
   -o ControlPath="$CONTROL_PATH"
 )
 
-echo "==> Opening master SSH connection (may prompt once)..."
-# -Nf keeps a background master connection alive for ControlPersist duration
+echo "- Opening master SSH connection..."
 "${SSH_BASE[@]}" -Nf "${PI_USER}@${PI_HOST}" || true
 
-echo "==> Syncing to ${PI_USER}@${PI_HOST}:${REMOTE_DIR}"
+echo "- Syncing to ${PI_USER}@${PI_HOST}:${REMOTE_DIR}"
 rsync -av --delete \
   --exclude '.git/' \
   --exclude 'build/' \
@@ -35,7 +33,7 @@ rsync -av --delete \
   "${LOCAL_DIR}/" \
   "${PI_USER}@${PI_HOST}:${REMOTE_DIR}/"
 
-echo "==> Building + running on Pi (stdout+stderr)"
+echo "- building + running on pi..."
 "${SSH_BASE[@]}" "${PI_USER}@${PI_HOST}" bash -s -- "$REMOTE_DIR" <<'EOF'
 set -euo pipefail
 REMOTE_DIR="$1"
@@ -50,5 +48,4 @@ echo "--- RUN ---"
 ./minimiad 2>&1
 EOF
 
-# Optional: close the master connection right away (otherwise it persists for 10m)
 "${SSH_BASE[@]}" -O exit "${PI_USER}@${PI_HOST}" 2>/dev/null || true
