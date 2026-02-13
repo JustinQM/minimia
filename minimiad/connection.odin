@@ -14,7 +14,7 @@ check_connection :: proc(ip: string) -> bool
 	command = []string{"ping", "-c", "1", "-W", "1", ip},
     }
 
-    state, _, _, err := os2.process_exec(desc, context.temp_allocator)
+    state, _, _, err := process_exec(desc, context.temp_allocator)
     if err != os2.ERROR_NONE {
         return false
     }
@@ -26,7 +26,7 @@ verify_connection :: proc() -> (local_ip: string, ok: bool, err_msg: string) {
     adapter := "eth0" // TODO: not hardcoded
 
     desc := os2.Process_Desc{ command = []string{"ip", "-o", "-4", "addr", "show", "dev", adapter} }
-    state, stdout, stderr, err := os2.process_exec(desc, context.temp_allocator)
+    state, stdout, stderr, err := process_exec(desc, context.temp_allocator)
 
     if err != nil || state.exit_code != 0 {
         e := strings.trim_space(string(stderr))
@@ -66,7 +66,7 @@ verify_connection :: proc() -> (local_ip: string, ok: bool, err_msg: string) {
     local_ip = strings.clone(ip, allocator = context.allocator)
 
     desc = os2.Process_Desc{ command = []string{"ip", "-4", "route", "show", "default"} }
-    state, stdout, stderr, err = os2.process_exec(desc, context.temp_allocator)
+    state, stdout, stderr, err = process_exec(desc, context.temp_allocator)
 
     if err != nil || state.exit_code != 0 {
         e := strings.trim_space(string(stderr))
