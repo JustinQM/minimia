@@ -1,41 +1,54 @@
 #cloud-config
 
-# Set the hostname for this device. This will also update /etc/hosts if manage_etc_hosts is enabled.
 hostname: minimia
 manage_etc_hosts: true
 
-# Set the system timezone
-timezone: Americas/Los_Angeles
+timezone: America/Los_Angeles
 
-# Create a default user account and apply permissions
 users:
   - name: mia
     groups: users,adm,dialout,audio,netdev,video,plugdev,cdrom,games,input,gpio,spi,i2c,render,sudo
     shell: /bin/bash
-    lock_passwd: false 
-    plain_text_password: mamamia
-    sudo: ALL=(ALL) NOPASSWD:ALL  # Allow passwordless sudo for this user
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    lock_passwd: false
 
-# Raspberry Pi–specific options (provided by the cc_raspberry_pi module)
+chpasswd:
+  expire: false
+  list: |
+    mia:mamamia
+
+ssh_pwauth: true
+enable_ssh: true #pi only
+
 rpi:
-    spi: true               # Enable SPI interface
-    i2c: true               # Enable I2C interface
-    serial: true            # Enable serial console and UART interface
-    onewire: true           # Enable 1-Wire interface
-    enable_usb_gadget: true # Enable USB gadget mode
+  interfaces:
+    spi: false
+    i2c: false
+    serial: false
+    onewire: false
+  enable_usb_gadget: false
 
+package_update: true
 package_upgrade: true
 
-enable_ssh: true
-
 packages:
+  - curl
+  - nftables
+  - iputils-ping
   - libgpiod-dev
   - python3
-  - clang
+  - openssh-server
 
 runcmd:
   - [ bash, -lc, "curl -fsSL https://tailscale.com/install.sh | sh" ]
-  - [ bash, -lc, "/usr/bin/minimia/fw-start.sh" ]
+  - [ bash, -lc, "systemctl enable --now tailscaled" ]
+
+  - [ bash, -lc, "systemctl enable --now ssh" ]
+
   - [ bash, -lc, "install -D -m 0644 /usr/bin/minimia/minimia.service /etc/systemd/system/minimia.service" ]
+  - [ bash, -lc, "install -D -m 0644 /usr/bin/minimia/minimia_connect.service /etc/systemd/system/minimia_connect.service" ]
+
   - [ systemctl, daemon-reload ]
+
+  - [ systemctl, enable, --now, minimia_connect.service ]
   - [ systemctl, enable, --now, minimia.service ]

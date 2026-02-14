@@ -56,6 +56,11 @@ EOF
 echo "- Preparing release dirs..."
 mkdir -p "$RELEASE_MINIMIA_DIR" "$RELEASE_CLOUDINIT_DIR"
 
+echo "- Copying services/ -> release/minimia/"
+rsync -av --delete \
+    "${ROOT_DIR}/services/" \
+    "${RELEASE_MINIMIA_DIR}/"
+
 echo "- Copying ARM binary back -> release/minimia/minimiad"
 rsync -av \
     -e "$(printf "%q " "${SSH_BASE[@]}")" \
@@ -63,11 +68,6 @@ rsync -av \
     "${RELEASE_MINIMIA_DIR}/minimiad"
 
 chmod 0755 "${RELEASE_MINIMIA_DIR}/minimiad" || true
-
-echo "- Copying services/ -> release/minimia/"
-rsync -av --delete \
-    "${ROOT_DIR}/services/" \
-    "${RELEASE_MINIMIA_DIR}/"
 
 if compgen -G "${RELEASE_MINIMIA_DIR}/*.sh" >/dev/null; then
     chmod 0755 "${RELEASE_MINIMIA_DIR}"/*.sh || true
@@ -82,6 +82,12 @@ if [[ -f "${ROOT_DIR}/install.sh" ]]; then
     echo "- Copying install.sh -> release/install.sh"
     install -D -m 0755 "${ROOT_DIR}/install.sh" "${RELEASE_DIR}/install.sh"
 fi
+
+echo "- Sanity check: release binary present and executable"
+test -f "${RELEASE_MINIMIA_DIR}/minimiad" || { echo "ERROR: ${RELEASE_MINIMIA_DIR}/minimiad missing"; exit 1; }
+test -x "${RELEASE_MINIMIA_DIR}/minimiad" || { echo "ERROR: ${RELEASE_MINIMIA_DIR}/minimiad not executable"; exit 1; }
+file "${RELEASE_MINIMIA_DIR}/minimiad" || true
+ls -l "${RELEASE_MINIMIA_DIR}/minimiad"
 
 echo "- Done."
 echo "  Release: ${RELEASE_DIR}"

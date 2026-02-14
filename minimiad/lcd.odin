@@ -1,8 +1,10 @@
 package minimiad
 
 import "core:c"
+import libc "core:c/libc"
 import "core:strings"
 import "core:time"
+import "core:fmt"
 
 REG_DATA :: true
 REG_INSTR :: false
@@ -77,19 +79,31 @@ LCD :: struct
     data_offsets: [4]c.uint,
 }
 
+fail :: proc(msg: string) -> (lcd: LCD, ok: bool) 
+{
+    errp := libc.errno()
+    err  := errp^
+
+    err_cstr := libc.strerror(err)
+    err_str, _ := strings.clone_from_cstring(err_cstr, context.temp_allocator)
+
+    fmt.eprintfln("{} (errno={}): {}", msg, err, err_str)
+    return lcd, false
+}
+
 lcd_open :: proc(chip_path: string, pins: Pins) -> (lcd: LCD, ok: bool)
 {
     path := strings.clone_to_cstring(chip_path)
-    if !gpiod_is_gpiochip_device(path) do return lcd, false
+    if !gpiod_is_gpiochip_device(path) do return fail("gpiod: path is not valid gpio device")
 
     chip := gpiod_chip_open(path)
-    if chip == nil do return lcd, false
+    if chip == nil do return fail("gpiod: could not open chip")
 
     settings := gpiod_line_settings_new()
     if settings == nil
     {
         gpiod_chip_close(chip)
-        return lcd, false
+        return fail("gpiod: could not create line settings")
     }
 
     gpiod_line_settings_set_direction(settings, LineDirection.LINE_DIRECTION_OUTPUT)
@@ -100,7 +114,7 @@ lcd_open :: proc(chip_path: string, pins: Pins) -> (lcd: LCD, ok: bool)
     {
         gpiod_line_settings_free(settings)
         gpiod_chip_close(chip)
-        return lcd, false
+        return fail("gpiod: could not create line config")
     }
 
     offsets := [7]c.uint{pins.rs, pins.e, pins.d4, pins.d5, pins.d6, pins.d7, pins.a}
@@ -109,7 +123,7 @@ lcd_open :: proc(chip_path: string, pins: Pins) -> (lcd: LCD, ok: bool)
         gpiod_line_config_free(config) 
         gpiod_line_settings_free(settings)
         gpiod_chip_close(chip)
-        return lcd, false
+        return fail("gpiod: could not add line settings to config")
     }
 
     request_config := gpiod_request_config_new()
@@ -118,7 +132,7 @@ lcd_open :: proc(chip_path: string, pins: Pins) -> (lcd: LCD, ok: bool)
         gpiod_line_config_free(config) 
         gpiod_line_settings_free(settings)
         gpiod_chip_close(chip)
-        return lcd, false
+        return fail("gpiod: could not create request config")
     }
 
     consumer := strings.clone_to_cstring("minimia-lcd")
@@ -132,7 +146,7 @@ lcd_open :: proc(chip_path: string, pins: Pins) -> (lcd: LCD, ok: bool)
     if request == nil
     {
         gpiod_chip_close(chip)
-        return lcd, false
+        return fail("gpiod: coult not create request")
     }
 
     lcd = LCD {
