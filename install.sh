@@ -387,8 +387,6 @@ main()
 
     echo "DONE."
     echo "You can now eject $DEV safely."
-    echo "\n"
-    echo "NOTE: First boot takes 5-10 minutes. Be patient :)"
 }
 
 need_root "$@"

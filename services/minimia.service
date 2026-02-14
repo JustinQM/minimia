@@ -1,13 +1,16 @@
 [Unit]
 Description=miniMIA daemon
-After=local-fs.target
-Wants=local-fs.target
+After=local-fs.target systemd-udev-trigger.service
+Wants=systemd-udev-trigger.service
 
 [Service]
 Type=simple
+ExecStartPre=/bin/sh -lc 'for i in $(seq 1 600); do [ -e /dev/gpiochip0 ] && exit 0; sleep 0.1; done; echo "gpiochip0 not ready"; exit 1'
+
 ExecStart=/usr/bin/minimia/minimiad
 Restart=on-failure
-RestartSec=2
+RestartSec=1
+TimeoutStartSec=0
 
 [Install]
 WantedBy=basic.target

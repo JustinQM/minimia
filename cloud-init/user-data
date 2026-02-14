@@ -39,16 +39,30 @@ packages:
   - python3
   - openssh-server
 
+bootcmd:
+  - [ bash, -lc, "cloud-init-per once minimia_install_unit install -D -m 0644 /usr/bin/minimia/minimia.service /etc/systemd/system/minimia.service" ]
+  - [ bash, -lc, "cloud-init-per once minimia_daemon_reload systemctl daemon-reload || true" ]
+  - [ bash, -lc, "cloud-init-per once minimia_enable_unit systemctl enable minimia.service || true" ]
+
 runcmd:
-  - [ bash, -lc, "curl -fsSL https://tailscale.com/install.sh | sh" ]
-  - [ bash, -lc, "systemctl enable --now tailscaled" ]
+  - [ bash, -lc, "systemctl start --no-block minimia.service || true" ]
 
-  - [ bash, -lc, "systemctl enable --now ssh" ]
+  - [ bash, -lc, 'echo tailscale_init > /run/minimia-firstboot-stage' ]
+  - [ bash, -lc, "curl -fsSL https://tailscale.com/install.sh | sh || (echo 'error: tailscale install' > /run/minimia-firstboot-stage; exit 1)" ]
 
+  - [ bash, -lc, 'echo tailscale_enable > /run/minimia-firstboot-stage' ]
+  - [ bash, -lc, "systemctl enable --now tailscaled || (echo 'error: tailscaled' > /run/minimia-firstboot-stage; exit 1)" ]
+
+  - [ bash, -lc, 'echo enabling_ssh > /run/minimia-firstboot-stage' ]
+  - [ bash, -lc, "systemctl enable --now ssh || (echo 'error: ssh' > /run/minimia-firstboot-stage; exit 1)" ]
+
+  - [ bash, -lc, 'echo install_minimia > /run/minimia-firstboot-stage' ]
   - [ bash, -lc, "install -D -m 0644 /usr/bin/minimia/minimia.service /etc/systemd/system/minimia.service" ]
   - [ bash, -lc, "install -D -m 0644 /usr/bin/minimia/minimia_connect.service /etc/systemd/system/minimia_connect.service" ]
-
   - [ systemctl, daemon-reload ]
 
-  - [ systemctl, enable, --now, minimia_connect.service ]
-  - [ systemctl, enable, --now, minimia.service ]
+  - [ bash, -lc, 'echo enable_routing > /run/minimia-firstboot-stage' ]
+  - [ systemctl, enable, minimia_connect.service ]
+
+  - [ bash, -lc, "mkdir -p /var/lib/minimia && echo done > /var/lib/minimia/firstboot-done" ]
+  - [ bash, -lc, 'echo ready_for_reboot > /run/minimia-firstboot-stage' ]

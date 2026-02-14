@@ -32,6 +32,9 @@ Daemon_State :: struct
 
     shown_top:    string,
     shown_bottom: string,
+
+    fb_anim_last: time.Time,
+    fb_anim_pos:  int,
 }
 
 free_string_if_any :: proc(s: ^string)
@@ -299,8 +302,14 @@ main :: proc()
     st: Daemon_State
 
     run_splashscreen(&lcd)
-
     lcd_backlight(&lcd, true)
+
+    if cloud_init_in_progress()
+    {
+        firstboot(&lcd, &st)
+        return
+    }
+
     wait_for_lan_at_boot(&lcd, &st)
 
     for

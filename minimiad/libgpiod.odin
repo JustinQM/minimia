@@ -3,7 +3,15 @@ package minimiad
 import "core:fmt"
 import "core:c"
 
-foreign import gpiod "system:gpiod"
+when ODIN_OS == .Linux && ODIN_ARCH == .arm64 
+{
+    // statically link with the pi's libgpiod
+    foreign import gpiod "system:libgpiod.a"
+} 
+else 
+{
+    foreign import gpiod "system:gpiod"
+}
 
 Chip :: struct {}
 ChipInfo :: struct {}
