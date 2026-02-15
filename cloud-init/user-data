@@ -63,6 +63,9 @@ runcmd:
   - [ bash, -lc, 'echo remove_motd > /run/minimia-firstboot-stage' ]
   - [ bash, -lc, 'touch /home/mia/.hushlogin' ]
 
+  - [ bash, -lc, 'echo install_bashrc > /run/minimia-firstboot-stage' ]
+  - [ bash, -lc, 'install -m 0644 -o mia -g mia /root/.bashrc /home/mia/.bashrc' ]
+
   - [ bash, -lc, 'echo install_minimia > /run/minimia-firstboot-stage' ]
   - [ bash, -lc, "install -D -m 0644 /usr/bin/minimia/minimia.service /etc/systemd/system/minimia.service" ]
   - [ bash, -lc, "install -D -m 0644 /usr/bin/minimia/minimia_connect.service /etc/systemd/system/minimia_connect.service" ]

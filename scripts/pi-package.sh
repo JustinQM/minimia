@@ -83,6 +83,13 @@ if [[ -f "${ROOT_DIR}/install.sh" ]]; then
     install -D -m 0755 "${ROOT_DIR}/install.sh" "${RELEASE_DIR}/install.sh"
 fi
 
+if [[ -f "${ROOT_DIR}/misc/bashrc" ]]; then
+    echo "- Copying bashrc -> release/.bashrc"
+    rsync -av --delete \
+        "${ROOT_DIR}/misc/bashrc" \
+        "$RELEASE_DIR"/.bashrc
+fi
+
 echo "- Sanity check: release binary present and executable"
 test -f "${RELEASE_MINIMIA_DIR}/minimiad" || { echo "ERROR: ${RELEASE_MINIMIA_DIR}/minimiad missing"; exit 1; }
 test -x "${RELEASE_MINIMIA_DIR}/minimiad" || { echo "ERROR: ${RELEASE_MINIMIA_DIR}/minimiad not executable"; exit 1; }

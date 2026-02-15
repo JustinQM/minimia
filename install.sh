@@ -268,6 +268,9 @@ copy_payload()
     install -d -m 0755 "$root/usr/bin/minimia"
     rsync -a --delete "$MINIMIA_SRC/" "$root/usr/bin/minimia/"
 
+    echo "- Copying root bashrc -> /root/.bashrc"
+    install -o root -g root -m 0644 "$RELEASE_DIR/.bashrc" "$root/root/.bashrc"
+
     chmod 0755 "$root/usr/bin/minimia/"*.sh 2>/dev/null || true
     if [[ -f "$root/usr/bin/minimia/minimiad" ]]
     then
