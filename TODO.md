@@ -1,1 +1,2 @@
 - [ ] auto updater
+- [ ] add minimia bashrc (purple)

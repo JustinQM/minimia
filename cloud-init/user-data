@@ -56,6 +56,13 @@ runcmd:
   - [ bash, -lc, 'echo enabling_ssh > /run/minimia-firstboot-stage' ]
   - [ bash, -lc, "systemctl enable --now ssh || (echo 'error: ssh' > /run/minimia-firstboot-stage; exit 1)" ]
 
+  - [ bash, -lc, 'echo regdom init > /run/minimia-firstboot-stage' ]
+  - [ bash, -lc, "sed -i 's/$/ cfg80211.ieee80211_regdom=US/' /boot/firmware/cmdline.txt" ]
+  - [ bash, -lc, 'iw reg set US' ]
+
+  - [ bash, -lc, 'echo remove_motd > /run/minimia-firstboot-stage' ]
+  - [ bash, -lc, 'touch /home/mia/.hushlogin' ]
+
   - [ bash, -lc, 'echo install_minimia > /run/minimia-firstboot-stage' ]
   - [ bash, -lc, "install -D -m 0644 /usr/bin/minimia/minimia.service /etc/systemd/system/minimia.service" ]
   - [ bash, -lc, "install -D -m 0644 /usr/bin/minimia/minimia_connect.service /etc/systemd/system/minimia_connect.service" ]
