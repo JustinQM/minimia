@@ -6,7 +6,7 @@ RELEASE_DIR="$SCRIPT_DIR"
 CLOUDINIT_SRC="$RELEASE_DIR/cloud-init/user-data"
 MINIMIA_SRC="$RELEASE_DIR/minimia"
 
-RPI_IMAGES_BASE_DEFAULT="https://mirror.sjtu.edu.cn/raspberry-pi-os-images/raspios_lite_arm64/images"
+RPI_IMAGES_BASE_DEFAULT="https://downloads.raspberrypi.com/raspios_lite_arm64/images/"
 RPI_IMAGES_BASE="${RPI_IMAGES_BASE:-$RPI_IMAGES_BASE_DEFAULT}"
 
 WORKDIR="${WORKDIR:-$RELEASE_DIR/.cache}"
